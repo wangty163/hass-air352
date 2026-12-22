@@ -22,7 +22,7 @@ Home Assistant 自定义集成，支持 [352](https://www.352air.com/) 空气净
 ### HACS（推荐）
 
 1. HACS → 集成 → 右上角三点 → 自定义仓库
-2. 输入 `https://github.com/rheiflux/hass-air352`，类别选 "集成"
+2. 输入 `https://github.com/wangty163/hass-air352`，类别选 "集成"
 3. 搜索 "352 Air" 安装
 4. 重启 Home Assistant
 
