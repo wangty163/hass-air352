@@ -222,6 +222,29 @@ class Z120CompositeSettingsSwitchTests(unittest.IsolatedAsyncioTestCase):
             "iot-1", {"SmartModeSwitch": 1}
         )
 
+    async def test_non_z120_air_purifier_keeps_generic_switches(self) -> None:
+        snapshot = deepcopy(REPORTED_SETTINGS)
+        snapshot["illumination"] = {"value": 1}
+        snapshot["AirDryingSwitch"] = {"value": 1}
+        snapshot["NegativegroupSwitch"] = {"value": 1}
+        snapshot["HumidificationFunction"] = {"value": 1}
+        coordinator, entities = await self._setup(
+            snapshot, {}, product_key="legacy-product"
+        )
+        by_id = {entity._attr_unique_id: entity for entity in entities}
+
+        self.assertIn("iot-1_StandbySensorSwitch", by_id)
+        self.assertIn("iot-1_illumination", by_id)
+        self.assertTrue(by_id["iot-1_StandbySensorSwitch"].entity_registry_enabled_default)
+        self.assertTrue(by_id["iot-1_illumination"].entity_registry_enabled_default)
+        for key in (
+            "AirDryingSwitch",
+            "NegativegroupSwitch",
+            "HumidificationFunction",
+        ):
+            with self.subTest(key=key):
+                self.assertNotIn(f"iot-1_{key}", by_id)
+
 
 class Z120SelectSetupTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
@@ -244,6 +267,8 @@ class Z120SelectSetupTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(gear.options, GEAR_OPTIONS)
         self.assertEqual(mode.current_option, "manual")
         self.assertEqual(gear.current_option, "gear_2")
+        self.assertTrue(mode.entity_registry_enabled_default)
+        self.assertTrue(gear.entity_registry_enabled_default)
 
     async def test_lowercase_windspeed_keeps_stable_unique_id(self) -> None:
         coordinator = FakeCoordinator(

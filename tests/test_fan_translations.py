@@ -13,7 +13,7 @@ class SplitControlTranslationTests(unittest.TestCase):
         manifest = json.loads(
             (REPO_ROOT / "custom_components" / "air352" / "manifest.json").read_text()
         )
-        self.assertEqual(manifest["version"], "5.1.0")
+        self.assertEqual(manifest["version"], "5.2.0")
 
     def test_all_translation_files_define_mode_and_manual_gear_selects(self):
         cases = {
@@ -68,11 +68,98 @@ class SplitControlTranslationTests(unittest.TestCase):
                     expected["gears"],
                 )
 
-    def test_select_platform_is_forwarded(self):
+    def test_h300_entities_have_translations(self):
+        cases = {
+            "strings.json": {
+                "sensor": {
+                    "airquality": "Air quality",
+                    "surpluswater": "Water level",
+                    "humiditythresholdon": "Humidity power-on threshold",
+                    "humiditythresholdoff": "Humidity power-off threshold",
+                    "totalruntime": "Total run time",
+                    "poweronhumidification": "Power-on humidification setting",
+                    "linkagestatus": "Linkage status",
+                },
+                "switch": {
+                    "airdryingswitch": "Air drying",
+                    "negativegroupswitch": "Ionizer",
+                    "humidificationfunction": "Humidification",
+                },
+                "number": {"target_humidity": "Target humidity"},
+                "airquality_state": {
+                    "excellent": "Excellent",
+                    "medium": "Medium",
+                    "poor": "Poor",
+                },
+            },
+            "translations/en.json": {
+                "sensor": {
+                    "airquality": "Air quality",
+                    "surpluswater": "Water level",
+                    "humiditythresholdon": "Humidity power-on threshold",
+                    "humiditythresholdoff": "Humidity power-off threshold",
+                    "totalruntime": "Total run time",
+                    "poweronhumidification": "Power-on humidification setting",
+                    "linkagestatus": "Linkage status",
+                },
+                "switch": {
+                    "airdryingswitch": "Air drying",
+                    "negativegroupswitch": "Ionizer",
+                    "humidificationfunction": "Humidification",
+                },
+                "number": {"target_humidity": "Target humidity"},
+                "airquality_state": {
+                    "excellent": "Excellent",
+                    "medium": "Medium",
+                    "poor": "Poor",
+                },
+            },
+            "translations/zh-Hans.json": {
+                "sensor": {
+                    "airquality": "空气质量",
+                    "surpluswater": "水位",
+                    "humiditythresholdon": "湿度开机阈值",
+                    "humiditythresholdoff": "湿度关机阈值",
+                    "totalruntime": "累计运行时间",
+                    "poweronhumidification": "开机加湿设置",
+                    "linkagestatus": "联动状态",
+                },
+                "switch": {
+                    "airdryingswitch": "风干模式",
+                    "negativegroupswitch": "净离子群",
+                    "humidificationfunction": "加湿功能",
+                },
+                "number": {"target_humidity": "目标湿度"},
+                "airquality_state": {
+                    "excellent": "优",
+                    "medium": "中",
+                    "poor": "差",
+                },
+            },
+        }
+        for relative_path, expected in cases.items():
+            with self.subTest(path=relative_path):
+                data = json.loads(
+                    (
+                        REPO_ROOT / "custom_components" / "air352" / relative_path
+                    ).read_text()
+                )
+                entity = data["entity"]
+                airquality_state = expected.pop("airquality_state")
+                for platform, entries in expected.items():
+                    for key, name in entries.items():
+                        with self.subTest(platform=platform, key=key):
+                            self.assertEqual(entity[platform][key]["name"], name)
+                self.assertEqual(
+                    entity["sensor"]["airquality"]["state"], airquality_state
+                )
+
+    def test_platforms_are_forwarded(self):
         source = (
             REPO_ROOT / "custom_components" / "air352" / "__init__.py"
         ).read_text()
         self.assertIn("Platform.SELECT", source)
+        self.assertIn("Platform.NUMBER", source)
 
 
 if __name__ == "__main__":

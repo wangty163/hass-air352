@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, Mock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 Z120_PRODUCT_KEY = "a10n269QEvP"
+H300_PRODUCT_KEY = "a1Jref2ui7k"
 
 
 class CoordinatorEntity:
@@ -25,6 +26,15 @@ class CoordinatorEntity:
     @property
     def available(self):
         return getattr(self.coordinator, "last_update_success", True)
+
+    @property
+    def entity_registry_enabled_default(self):
+        if hasattr(self, "_attr_entity_registry_enabled_default"):
+            return self._attr_entity_registry_enabled_default
+        description = getattr(self, "entity_description", None)
+        if description is not None:
+            return getattr(description, "entity_registry_enabled_default", True)
+        return True
 
 
 class _WritableEntity:
@@ -44,6 +54,28 @@ class SwitchEntity(_WritableEntity):
 
 class SensorEntity:
     pass
+
+
+class NumberEntity(_WritableEntity):
+    @property
+    def native_min_value(self):
+        return self._attr_native_min_value
+
+    @property
+    def native_max_value(self):
+        return self._attr_native_max_value
+
+    @property
+    def native_step(self):
+        return self._attr_native_step
+
+    @property
+    def native_unit_of_measurement(self):
+        return self._attr_native_unit_of_measurement
+
+    @property
+    def mode(self):
+        return self._attr_mode
 
 
 class _ConstantNamespace:
@@ -67,6 +99,7 @@ class SwitchEntityDescription:
     name: str | None = None
     icon: str | None = None
     translation_key: str | None = None
+    entity_registry_enabled_default: bool = True
 
 
 @dataclass(frozen=True)
@@ -119,6 +152,10 @@ def load_platform_module(platform: str):
     sensor.SensorEntityDescription = SensorEntityDescription
     sensor.SensorDeviceClass = _ConstantNamespace()
     sensor.SensorStateClass = _ConstantNamespace()
+    number = types.ModuleType("homeassistant.components.number")
+    number.NumberEntity = NumberEntity
+    number.NumberDeviceClass = _ConstantNamespace()
+    number.NumberMode = _ConstantNamespace()
     ha_const = types.ModuleType("homeassistant.const")
     ha_const.CONCENTRATION_MICROGRAMS_PER_CUBIC_METER = "µg/m³"
     ha_const.CONCENTRATION_PARTS_PER_MILLION = "ppm"
@@ -145,6 +182,7 @@ def load_platform_module(platform: str):
             "homeassistant.components.select": select,
             "homeassistant.components.switch": switch,
             "homeassistant.components.sensor": sensor,
+            "homeassistant.components.number": number,
             "homeassistant.const": ha_const,
             "homeassistant.config_entries": config_entries,
             "homeassistant.core": core,
@@ -166,6 +204,7 @@ def load_platform_module(platform: str):
     const.DEVICE_TYPE_HUMIDIFIER = "Humidifier"
     const.DEVICE_TYPE_PURIFIER = "WaterPurifier"
     const.Z120_PRODUCT_KEY = Z120_PRODUCT_KEY
+    const.H300_PRODUCT_KEY = H300_PRODUCT_KEY
     category_aliases = {
         const.DEVICE_TYPE_AIR.lower(): const.DEVICE_TYPE_AIR,
         const.DEVICE_TYPE_HUMIDIFIER.lower(): const.DEVICE_TYPE_HUMIDIFIER,

@@ -49,6 +49,14 @@
           "poor": "Poor"
         }
       },
+      "airquality": {
+        "name": "Air quality",
+        "state": {
+          "excellent": "Excellent",
+          "medium": "Medium",
+          "poor": "Poor"
+        }
+      },
       "aal": { "name": "AAL" },
       "windvalue": { "name": "Air flow" },
       "tvoc": { "name": "TVOC" },
@@ -56,6 +64,7 @@
       "co2": { "name": "CO2" },
       "currenttemperature": { "name": "Temperature" },
       "relativehumidity": { "name": "Humidity" },
+      "surpluswater": { "name": "Water level" },
       "filterlifetimepercent_1": { "name": "Filter 1 life" },
       "filterlifetimepercent_2": { "name": "Filter 2 life" },
       "filterlifetimepercent_3": { "name": "Filter 3 life" },
@@ -87,6 +96,11 @@
       "hardwarefirmwareversion": { "name": "Hardware firmware version" },
       "pm25thresholdon": { "name": "PM2.5 power-on threshold" },
       "pm25thresholdoff": { "name": "PM2.5 power-off threshold" },
+      "humiditythresholdon": { "name": "Humidity power-on threshold" },
+      "humiditythresholdoff": { "name": "Humidity power-off threshold" },
+      "totalruntime": { "name": "Total run time" },
+      "poweronhumidification": { "name": "Power-on humidification setting" },
+      "linkagestatus": { "name": "Linkage status" },
       "hchothresholdon": { "name": "Formaldehyde power-on threshold" },
       "hchothresholdoff": { "name": "Formaldehyde power-off threshold" },
       "tvocthresholdon": { "name": "TVOC power-on threshold" },
@@ -153,7 +167,13 @@
       "pciswitch": { "name": "PCI" },
       "standbysensorswitch": { "name": "Standby sensor" },
       "microwavesensor": { "name": "Microwave sensor" },
-      "illumination": { "name": "Illumination" }
+      "illumination": { "name": "Illumination" },
+      "airdryingswitch": { "name": "Air drying" },
+      "negativegroupswitch": { "name": "Ionizer" },
+      "humidificationfunction": { "name": "Humidification" }
+    },
+    "number": {
+      "target_humidity": { "name": "Target humidity" }
     }
   }
 }

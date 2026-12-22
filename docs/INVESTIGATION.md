@@ -237,6 +237,28 @@ sign = HMAC-SHA1(AppSecret, "appKey{AK}clientId{cid}deviceSn{sn}timestamp{ts}")
 | ScreenSwitch | IntegerModel | 屏幕 |
 | SmartModeSwitch | IntegerModel | 智能模式 |
 
+#### 352 H300 实机属性（2026-12 只读探测）
+
+H300 的 `productKey` 为 `a1Jref2ui7k`，`categoryKey` 返回小写 `humidifier`，
+集成归一化为 `Humidifier`。实机共上报以下 36 个属性（`FilterSN_1/2` 属于设备序列号，
+不创建实体，也不记录其值）：
+
+| 属性键 | 说明 |
+|--------|------|
+| PM25、AirQuality、WindValue | PM2.5 浓度、空气质量等级（1/2/3）、实际风量 |
+| CurrentTemperature、RelativeHumidity | 温度、湿度 |
+| surplusWater、targetHumidity | 水位（%）、目标湿度（`0.0` 表示未设置） |
+| WorkMode、WindSpeed | 运行模式、风速档位（1～5） |
+| PowerSwitch、ChildLockSwitch、SmartModeSwitch、StandbySensorSwitch | 电源、童锁、智感模式、待机感应 |
+| illumination | 灯光开关（物理面板可能有多态，待确认） |
+| AirDryingSwitch、NegativegroupSwitch、HumidificationFunction | 风干、净离子群、加湿功能 |
+| HumidityThresholdOn、HumidityThresholdOff | 湿度开机/关机阈值 |
+| PM25ThresholdOn、PM25ThresholdOff | PM2.5 开机/关机阈值 |
+| totalRunTime、PoweronHumidification、LinkageStatus | 诊断只读（单位/语义待确认） |
+| DeviceMode、HardwareFirmwareVersion | 诊断信息 |
+| FilterLifeTimePercent_1/2、FilterLifeTimeDays_1/2、FilterLifeTimeTotal_1/2、FilterFakeError_1/2 | 两路滤芯寿命、剩余/总寿命与真伪状态 |
+| FilterSN_1/2 | 滤芯序列号（敏感，不暴露实体） |
+
 ### 属性值格式
 
 API 返回的属性值包裹在 Model 对象中：

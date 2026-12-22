@@ -49,6 +49,14 @@
           "poor": "差"
         }
       },
+      "airquality": {
+        "name": "空气质量",
+        "state": {
+          "excellent": "优",
+          "medium": "中",
+          "poor": "差"
+        }
+      },
       "aal": { "name": "AAL" },
       "windvalue": { "name": "实际风量" },
       "tvoc": { "name": "TVOC" },
@@ -56,6 +64,7 @@
       "co2": { "name": "二氧化碳" },
       "currenttemperature": { "name": "温度" },
       "relativehumidity": { "name": "湿度" },
+      "surpluswater": { "name": "水位" },
       "filterlifetimepercent_1": { "name": "滤芯1寿命" },
       "filterlifetimepercent_2": { "name": "滤芯2寿命" },
       "filterlifetimepercent_3": { "name": "滤芯3寿命" },
@@ -87,6 +96,11 @@
       "hardwarefirmwareversion": { "name": "硬件固件版本" },
       "pm25thresholdon": { "name": "PM2.5 开机阈值" },
       "pm25thresholdoff": { "name": "PM2.5 关机阈值" },
+      "humiditythresholdon": { "name": "湿度开机阈值" },
+      "humiditythresholdoff": { "name": "湿度关机阈值" },
+      "totalruntime": { "name": "累计运行时间" },
+      "poweronhumidification": { "name": "开机加湿设置" },
+      "linkagestatus": { "name": "联动状态" },
       "hchothresholdon": { "name": "甲醛开机阈值" },
       "hchothresholdoff": { "name": "甲醛关机阈值" },
       "tvocthresholdon": { "name": "TVOC 开机阈值" },
@@ -153,7 +167,13 @@
       "pciswitch": { "name": "PCI 净离子群" },
       "standbysensorswitch": { "name": "传感器常开" },
       "microwavesensor": { "name": "微波传感器" },
-      "illumination": { "name": "照明" }
+      "illumination": { "name": "照明" },
+      "airdryingswitch": { "name": "风干模式" },
+      "negativegroupswitch": { "name": "净离子群" },
+      "humidificationfunction": { "name": "加湿功能" }
+    },
+    "number": {
+      "target_humidity": { "name": "目标湿度" }
     }
   }
 }
