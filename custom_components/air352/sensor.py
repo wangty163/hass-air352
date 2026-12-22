@@ -11,8 +11,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
-    CONCENTRATION_PARTS_PER_MILLION,
     EntityCategory,
     PERCENTAGE,
     UnitOfTime,
@@ -79,14 +77,14 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
     # ── Air purifier sensors ──
     Air352SensorDescription(
         key="PM25", name="PM2.5",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         device_class=SensorDeviceClass.PM25, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
         invalid_values=INVALID_SENSOR_VALUES,
     ),
     Air352SensorDescription(
         key="PM10", name="PM10",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         device_class=SensorDeviceClass.PM10, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
         invalid_values=INVALID_SENSOR_VALUES,
@@ -100,6 +98,14 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
+        key="AirQuality", name="Air Quality",
+        device_class=SensorDeviceClass.ENUM,
+        options=[option for _, option in AIR_QUALITY_GRADE_MAP],
+        enum_value_map=AIR_QUALITY_GRADE_MAP,
+        icon="mdi:weather-windy",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
         key="AAL", name="AAL",
         state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
@@ -109,11 +115,11 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         native_unit_of_measurement="m³/h",
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:fan",
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="TVOC", name="TVOC",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS,
         state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
@@ -121,14 +127,14 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
     ),
     Air352SensorDescription(
         key="HCHO", name="Formaldehyde",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
         invalid_values=INVALID_SENSOR_VALUES,
     ),
     Air352SensorDescription(
         key="CO2", name="CO2",
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        native_unit_of_measurement="ppm",
         device_class=SensorDeviceClass.CO2, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
         invalid_values=INVALID_SENSOR_VALUES,
@@ -156,7 +162,7 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         key="FilterLifeTimePercent_2", name="Filter 2 Life",
         native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:air-filter",
-        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="FilterLifeTimePercent_3", name="Filter 3 Life",
@@ -171,7 +177,7 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
             native_unit_of_measurement=UnitOfTime.HOURS,
             state_class=SensorStateClass.MEASUREMENT,
             icon="mdi:calendar-clock",
-            category_keys=(DEVICE_TYPE_AIR,),
+            category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
         )
         for index in range(1, 4)
     ],
@@ -182,7 +188,7 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
             native_unit_of_measurement=UnitOfTime.HOURS,
             state_class=SensorStateClass.MEASUREMENT,
             icon="mdi:timer-outline",
-            category_keys=(DEVICE_TYPE_AIR,),
+            category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
         )
         for index in range(1, 4)
     ],
@@ -194,7 +200,7 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
             options=[option for _, option in FILTER_FAKE_ERROR_MAP],
             enum_value_map=FILTER_FAKE_ERROR_MAP,
             icon="mdi:shield-check-outline",
-            category_keys=(DEVICE_TYPE_AIR,),
+            category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
         )
         for index in range(1, 4)
     ],
@@ -204,49 +210,87 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         options=[option for _, option in DEVICE_MODE_MAP],
         enum_value_map=DEVICE_MODE_MAP,
         entity_category=EntityCategory.DIAGNOSTIC,
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="HardwareFirmwareVersion", name="Hardware Firmware Version",
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:chip",
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="PM25ThresholdOn", name="PM2.5 Power-on Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="PM25ThresholdOff", name="PM2.5 Power-off Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="HCHOThresholdOn", name="Formaldehyde Power-on Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
         key="HCHOThresholdOff", name="Formaldehyde Power-off Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
         key="TVOCThresholdOn", name="TVOC Power-on Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
         key="TVOCThresholdOff", name="TVOC Power-off Threshold",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement="µg/m³",
         entity_category=EntityCategory.DIAGNOSTIC,
         category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    # ── Humidifier sensors ──
+    Air352SensorDescription(
+        key="surplusWater", name="Water Level",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:water-percent",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
+        key="HumidityThresholdOn", name="Humidity Power-on Threshold",
+        native_unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
+        key="HumidityThresholdOff", name="Humidity Power-off Threshold",
+        native_unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
+        key="totalRunTime", name="Total Run Time",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:timer-outline",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
+        key="PoweronHumidification", name="Power-on Humidification Setting",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SensorDescription(
+        key="LinkageStatus", name="Linkage Status",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
     ),
     Air352SensorDescription(
         key="SleepModeSetParam", name="Sleep Mode Setting Parameter",

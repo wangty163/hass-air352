@@ -8,11 +8,12 @@ Home Assistant 自定义集成，支持 [352](https://www.352air.com/) 空气净
 |------|--------|------|
 | 空气净化器 | PM2.5、TVOC、甲醛、CO2、温度、湿度、滤芯寿命 | 电源、运行模式、手动档位、童锁、屏幕、负离子、智能模式 |
 | 净水器 | 进水TDS、出水TDS、水温、累计净水量、滤芯寿命 | 童锁 |
-| 加湿器 | PM2.5、温度、湿度、滤芯寿命 | 电源、童锁、屏幕、智能模式 |
+| 加湿器（352 H300） | PM2.5、空气质量、温度、湿度、水位、滤芯寿命、PM2.5/湿度阈值 | 电源、童锁、智感模式、待机感应、照明、风干、净离子群、加湿功能、运行模式、手动档位、目标湿度 |
 
 ## 已测试设备
 
 - 352 Z120 空气净化器
+- 352 H300 加湿净化一体机（已根据实机属性表适配；模式原始值、目标湿度写入等控制细节待实机确认，见下文）
 
 ## 安装
 
@@ -21,7 +22,7 @@ Home Assistant 自定义集成，支持 [352](https://www.352air.com/) 空气净
 ### HACS（推荐）
 
 1. HACS → 集成 → 右上角三点 → 自定义仓库
-2. 输入 `https://github.com/wangty163/hass-air352`，类别选 "集成"
+2. 输入 `https://github.com/rheiflux/hass-air352`，类别选 "集成"
 3. 搜索 "352 Air" 安装
 4. 重启 Home Assistant
 
@@ -59,6 +60,33 @@ Z120 的控制已拆分为三个职责单一的实体：
 `fan` 实体可能继续保持启用状态；确认页面和自动化都已改用上述三个实体后，可在实体设置中手动禁用它。
 若暂时需要回退，重新启用旧 `fan` 实体即可。
 
+## 352 H300 加湿净化一体机（5.2.0+）
+
+H300 的 `categoryKey` 为 `humidifier`，产品键为 `a1Jref2ui7k`。集成根据实机属性表
+为其创建空气净化与加湿相关实体，且不会向 H300 发送 Z120 专用的
+`ResearchAllProperty` / `SetResearchAll` 查询或 9 属性复合设置帧。
+
+- 传感器：PM2.5、空气质量、实际风量、温度、湿度、水位、PM2.5/湿度上下限、
+  两路滤芯寿命/剩余寿命/总寿命/真伪、硬件固件版本、设备模式等；累计运行时间、
+  开机加湿设置、联动状态作为诊断实体（后两项默认禁用）。
+- 开关：电源、童锁、智感模式、待机感应、照明、风干、净离子群、加湿功能；每次只写入
+  对应的单个属性。
+- 运行模式与手动档位：模式选项为 `manual`、`auto`、`sleep`、`skin`，档位为
+  `gear_1`～`gear_5`；选择档位会同时写入 `WindSpeed` 和 `WorkMode`。
+- 目标湿度：`number` 实体，范围 40%～70%，步长 1%，写入 `targetHumidity`；
+  设备上报的 `0.0` 视为未设置，显示为未知。
+
+以下 H300 语义依据实机快照和公开资料推断，仍待实机控制确认：
+
+- `WorkMode` 原始值按 `auto=1`、`sleep=2`、`skin=3`、`manual=4` 解析
+  （`auto=1` 与实机快照一致，其余沿用 Z120 的顺序）。
+- `targetHumidity` 可写范围与步长按 40%～70%、1% 处理。
+- `illumination` 在物理面板上可能有屏幕/水箱/全关多种状态，当前作为 0/1 开关暴露。
+- `totalRunTime`、`PoweronHumidification`、`LinkageStatus` 的单位和业务含义尚未确认，
+  因此仅作为诊断只读实体。
+
+H300 暂无主动全量查询属性；运行状态依赖 10 秒云端快照对账和官方 App 账号 MQTT 推送。
+
 ## Z120 传感器主动刷新（5.1.0+）
 
 Z120 的 `/thing/properties/get` 只返回云端已有快照，不会要求设备重新采样。5.1.0 开始，
@@ -70,11 +98,10 @@ Z120 的 `/thing/properties/get` 只返回云端已有快照，不会要求设�
 
 ```bash
 python3 -m unittest discover -s tests -v
-# 下面一项需在安装了 Home Assistant 的 Python 环境中执行
+# 下面两项需在安装了 Home Assistant 的 Python 环境中执行
 PYTHONPATH=. python3 tests/verify_real_ha_contract.py -v
-# 恢复测试同样使用实际的 Home Assistant 类；不访问真实账号或设备
 python3 -m pip install -r requirements-test.txt
-python3 -m pytest -q tests/verify_recovery.py tests/verify_options_flow.py
+python3 -m pytest -q tests/verify_recovery.py tests/verify_options_flow.py tests/verify_z120_settings.py
 ```
 
 ## Z120 设置开关与可选 User-Agent

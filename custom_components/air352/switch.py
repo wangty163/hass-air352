@@ -104,7 +104,7 @@ SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
     Air352SwitchDescription(
         key="StandbySensorSwitch", name="Standby Sensor",
         icon="mdi:motion-sensor",
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SwitchDescription(
         key="MicrowaveSensor", name="Microwave Sensor",
@@ -114,7 +114,22 @@ SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
     Air352SwitchDescription(
         key="illumination", name="Illumination",
         icon="mdi:brightness-6",
-        category_keys=(DEVICE_TYPE_AIR,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
+    ),
+    Air352SwitchDescription(
+        key="AirDryingSwitch", name="Air Drying",
+        icon="mdi:weather-windy",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="NegativegroupSwitch", name="Ionizer",
+        icon="mdi:atom",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="HumidificationFunction", name="Humidification",
+        icon="mdi:water-percent",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
     ),
 ]
 

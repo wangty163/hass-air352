@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
@@ -10,7 +12,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     DEVICE_TYPE_AIR,
+    DEVICE_TYPE_HUMIDIFIER,
     DOMAIN,
+    H300_PRODUCT_KEY,
     MANUFACTURER,
     Z120_PRODUCT_KEY,
     normalize_device_category,
@@ -26,7 +30,6 @@ from .fan import (
     PRESET_MODE_SLEEP,
     SPEED_RANGE,
     Z120_WORKMODE_MAP,
-    gear_level_for_preset,
     normalize_workmode_value,
 )
 
@@ -43,6 +46,66 @@ GEAR_OPTIONS = [
     for level in range(SPEED_RANGE[0], SPEED_RANGE[1] + 1)
 ]
 
+H300_WORKMODE_MAP = {
+    PRESET_MODE_AUTO: 1,
+    PRESET_MODE_SLEEP: 2,
+    PRESET_MODE_SKIN: 3,
+    PRESET_MODE_MANUAL: 4,
+}
+H300_SPEED_RANGE = (1, 5)
+H300_MODE_OPTIONS = [
+    PRESET_MODE_MANUAL,
+    PRESET_MODE_AUTO,
+    PRESET_MODE_SLEEP,
+    PRESET_MODE_SKIN,
+]
+H300_MODE_BY_VALUE = {
+    value: option for option, value in H300_WORKMODE_MAP.items()
+}
+H300_GEAR_OPTIONS = [
+    f"{PRESET_MODE_GEAR_PREFIX}{level}"
+    for level in range(H300_SPEED_RANGE[0], H300_SPEED_RANGE[1] + 1)
+]
+
+
+@dataclass(frozen=True)
+class _SelectProfile:
+    workmode_map: Mapping[str, int]
+    mode_options: list[str]
+    mode_by_value: Mapping[int, str]
+    speed_range: tuple[int, int]
+    gear_options: list[str]
+
+
+Z120_PROFILE = _SelectProfile(
+    workmode_map=Z120_WORKMODE_MAP,
+    mode_options=MODE_OPTIONS,
+    mode_by_value=MODE_BY_VALUE,
+    speed_range=SPEED_RANGE,
+    gear_options=GEAR_OPTIONS,
+)
+H300_PROFILE = _SelectProfile(
+    workmode_map=H300_WORKMODE_MAP,
+    mode_options=H300_MODE_OPTIONS,
+    mode_by_value=H300_MODE_BY_VALUE,
+    speed_range=H300_SPEED_RANGE,
+    gear_options=H300_GEAR_OPTIONS,
+)
+
+
+def _gear_level_for_preset(
+    preset_mode: str, speed_range: tuple[int, int]
+) -> int | None:
+    if not isinstance(preset_mode, str) or not preset_mode.startswith(
+        PRESET_MODE_GEAR_PREFIX
+    ):
+        return None
+    try:
+        level = int(preset_mode[len(PRESET_MODE_GEAR_PREFIX) :])
+    except ValueError:
+        return None
+    return level if speed_range[0] <= level <= speed_range[1] else None
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -51,21 +114,27 @@ async def async_setup_entry(
     entities: list[Air352Select] = []
 
     for device in coordinator.devices:
-        if normalize_device_category(device.get("categoryKey")) != DEVICE_TYPE_AIR:
-            continue
-
         iot_id = device["iotId"]
         info = coordinator.device_infos.get(iot_id, {})
         product_key = device.get("productKey") or info.get("productKey")
-        if product_key != Z120_PRODUCT_KEY:
+        category = normalize_device_category(device.get("categoryKey"))
+        profile = None
+        if category == DEVICE_TYPE_AIR and product_key == Z120_PRODUCT_KEY:
+            profile = Z120_PROFILE
+        elif (
+            category == DEVICE_TYPE_HUMIDIFIER
+            and product_key == H300_PRODUCT_KEY
+        ):
+            profile = H300_PROFILE
+        if profile is None:
             continue
 
-        # Register the known Z120 controls even if the first property poll failed.
+        # Register the known controls even if the first property poll failed.
         # Availability and state recover automatically on the next coordinator poll.
         entities.extend(
             (
-                Air352WorkModeSelect(coordinator, device),
-                Air352ManualGearSelect(coordinator, device),
+                Air352WorkModeSelect(coordinator, device, profile),
+                Air352ManualGearSelect(coordinator, device, profile),
             )
         )
 
@@ -81,9 +150,11 @@ class Air352Select(CoordinatorEntity[Air352Coordinator], SelectEntity):
         device: dict[str, Any],
         *,
         unique_id_suffix: str,
+        profile: _SelectProfile,
     ) -> None:
         super().__init__(coordinator)
         self._iot_id = device["iotId"]
+        self._profile = profile
         self._attr_unique_id = f"{self._iot_id}_{unique_id_suffix}"
         info = coordinator.device_infos.get(self._iot_id, {})
         self._attr_device_info = {
@@ -110,27 +181,34 @@ class Air352Select(CoordinatorEntity[Air352Coordinator], SelectEntity):
             return "windspeed"
         return None
 
+
 class Air352WorkModeSelect(Air352Select):
     _attr_translation_key = "work_mode"
     _attr_icon = "mdi:air-purifier"
-    _attr_options = MODE_OPTIONS
 
-    def __init__(self, coordinator: Air352Coordinator, device: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        coordinator: Air352Coordinator,
+        device: dict[str, Any],
+        profile: _SelectProfile = Z120_PROFILE,
+    ) -> None:
         super().__init__(
             coordinator,
             device,
             unique_id_suffix="WorkMode",
+            profile=profile,
         )
+        self._attr_options = list(profile.mode_options)
 
     @property
     def current_option(self) -> str | None:
         value = normalize_workmode_value(self._property_value("WorkMode"))
-        return MODE_BY_VALUE.get(value)
+        return self._profile.mode_by_value.get(value)
 
     async def async_select_option(self, option: str) -> None:
-        if option not in Z120_WORKMODE_MAP:
+        if option not in self._profile.workmode_map:
             raise ValueError(f"Unsupported work mode: {option}")
-        values = {"WorkMode": Z120_WORKMODE_MAP[option]}
+        values = {"WorkMode": self._profile.workmode_map[option]}
         await async_set_device_properties(
             self.coordinator,
             self._iot_id,
@@ -146,36 +224,43 @@ class Air352WorkModeSelect(Air352Select):
 class Air352ManualGearSelect(Air352Select):
     _attr_translation_key = "manual_gear"
     _attr_icon = "mdi:fan-speed-2"
-    _attr_options = GEAR_OPTIONS
 
-    def __init__(self, coordinator: Air352Coordinator, device: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        coordinator: Air352Coordinator,
+        device: dict[str, Any],
+        profile: _SelectProfile = Z120_PROFILE,
+    ) -> None:
         super().__init__(
             coordinator,
             device,
             unique_id_suffix="WindSpeed",
+            profile=profile,
         )
+        self._attr_options = list(profile.gear_options)
 
     @property
     def current_option(self) -> str | None:
         work_mode = normalize_workmode_value(self._property_value("WorkMode"))
-        if work_mode != Z120_WORKMODE_MAP[PRESET_MODE_MANUAL]:
+        if work_mode != self._profile.workmode_map[PRESET_MODE_MANUAL]:
             return None
         speed_key = self._speed_key()
         if speed_key is None:
             return None
         speed = normalize_workmode_value(self._property_value(speed_key))
-        if speed is None or not SPEED_RANGE[0] <= speed <= SPEED_RANGE[1]:
+        low, high = self._profile.speed_range
+        if speed is None or not low <= speed <= high:
             return None
         return f"{PRESET_MODE_GEAR_PREFIX}{speed}"
 
     async def async_select_option(self, option: str) -> None:
-        level = gear_level_for_preset(option)
+        level = _gear_level_for_preset(option, self._profile.speed_range)
         if level is None:
             raise ValueError(f"Unsupported manual gear: {option}")
         speed_key = self._speed_key() or "WindSpeed"
         values = {
             speed_key: level,
-            "WorkMode": Z120_WORKMODE_MAP[PRESET_MODE_MANUAL],
+            "WorkMode": self._profile.workmode_map[PRESET_MODE_MANUAL],
         }
         await async_set_device_properties(
             self.coordinator,
