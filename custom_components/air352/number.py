@@ -67,6 +67,8 @@ class Air352TargetHumidityNumber(CoordinatorEntity[Air352Coordinator], NumberEnt
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_mode = NumberMode.SLIDER
     _attr_icon = "mdi:water-percent"
+    # H300 targetHumidity write range is not confirmed on device yet.
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: Air352Coordinator, device: dict) -> None:
         super().__init__(coordinator)

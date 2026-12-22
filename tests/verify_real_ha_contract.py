@@ -203,22 +203,27 @@ class H300RealHomeAssistantContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self._by_id(switches, "AirDryingSwitch").is_on)
         self.assertTrue(self._by_id(switches, "NegativegroupSwitch").is_on)
         self.assertTrue(self._by_id(switches, "HumidificationFunction").is_on)
+        self.assertFalse(
+            self._by_id(switches, "illumination").entity_registry_enabled_default
+        )
         mode = self._by_id(selects, "WorkMode")
         gear = self._by_id(selects, "WindSpeed")
         self.assertEqual(mode.options, ["manual", "auto", "sleep", "skin"])
         self.assertEqual(gear.options, [f"gear_{level}" for level in range(1, 6)])
         self.assertEqual(mode.current_option, "auto")
+        self.assertFalse(mode.entity_registry_enabled_default)
+        self.assertFalse(gear.entity_registry_enabled_default)
         number = self._by_id(numbers, "targetHumidity")
         self.assertEqual(number.native_min_value, 40)
         self.assertEqual(number.native_max_value, 70)
         self.assertIsNone(number.native_value)
+        self.assertFalse(number.entity_registry_enabled_default)
 
-    async def test_h300_actions_publish_independent_single_property_payloads(
-        self,
-    ) -> None:
+    async def test_h300_actions_publish_expected_payloads(self) -> None:
         switches = await self._setup(switch_platform)
         selects = await self._setup(select_platform)
         numbers = await self._setup(number_platform)
+        self.coordinator.data["iot-1"]["PowerSwitch"]["value"] = 0
 
         await self._by_id(switches, "AirDryingSwitch").async_turn_off()
         await self._by_id(selects, "WorkMode").async_select_option("sleep")
@@ -233,6 +238,9 @@ class H300RealHomeAssistantContractTests(unittest.IsolatedAsyncioTestCase):
                 call("iot-1", {"WindSpeed": 3, "WorkMode": 4}),
                 call("iot-1", {"targetHumidity": 55.0}),
             ],
+        )
+        self.assertEqual(
+            self.coordinator.data["iot-1"]["PowerSwitch"]["value"], 0
         )
 
 

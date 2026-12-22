@@ -27,6 +27,15 @@ class CoordinatorEntity:
     def available(self):
         return getattr(self.coordinator, "last_update_success", True)
 
+    @property
+    def entity_registry_enabled_default(self):
+        if hasattr(self, "_attr_entity_registry_enabled_default"):
+            return self._attr_entity_registry_enabled_default
+        description = getattr(self, "entity_description", None)
+        if description is not None:
+            return getattr(description, "entity_registry_enabled_default", True)
+        return True
+
 
 class _WritableEntity:
     def async_write_ha_state(self) -> None:
@@ -90,6 +99,7 @@ class SwitchEntityDescription:
     name: str | None = None
     icon: str | None = None
     translation_key: str | None = None
+    entity_registry_enabled_default: bool = True
 
 
 @dataclass(frozen=True)

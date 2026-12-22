@@ -16,6 +16,7 @@ from .const import (
     DEVICE_TYPE_AIR,
     DEVICE_TYPE_PURIFIER,
     DEVICE_TYPE_HUMIDIFIER,
+    H300_PRODUCT_KEY,
     Z120_COMPOSITE_SETTING_SWITCHES,
     Z120_COMPOSITE_SETTING_THRESHOLDS,
     Z120_PRODUCT_KEY,
@@ -63,6 +64,7 @@ def _composite_settings(props: dict[str, Any]) -> dict[str, int]:
 @dataclass(frozen=True, kw_only=True)
 class Air352SwitchDescription(SwitchEntityDescription):
     category_keys: tuple[str, ...] = ()
+    product_keys: tuple[str, ...] = ()
 
 
 SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
@@ -104,7 +106,7 @@ SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
     Air352SwitchDescription(
         key="StandbySensorSwitch", name="Standby Sensor",
         icon="mdi:motion-sensor",
-        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
+        category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SwitchDescription(
         key="MicrowaveSensor", name="Microwave Sensor",
@@ -114,22 +116,38 @@ SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
     Air352SwitchDescription(
         key="illumination", name="Illumination",
         icon="mdi:brightness-6",
-        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="StandbySensorSwitch", name="Standby Sensor",
+        icon="mdi:motion-sensor",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        product_keys=(H300_PRODUCT_KEY,),
+    ),
+    Air352SwitchDescription(
+        key="illumination", name="Illumination",
+        icon="mdi:brightness-6",
+        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        product_keys=(H300_PRODUCT_KEY,),
+        entity_registry_enabled_default=False,
     ),
     Air352SwitchDescription(
         key="AirDryingSwitch", name="Air Drying",
         icon="mdi:weather-windy",
         category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        product_keys=(H300_PRODUCT_KEY,),
     ),
     Air352SwitchDescription(
         key="NegativegroupSwitch", name="Ionizer",
         icon="mdi:atom",
         category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        product_keys=(H300_PRODUCT_KEY,),
     ),
     Air352SwitchDescription(
         key="HumidificationFunction", name="Humidification",
         icon="mdi:water-percent",
         category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        product_keys=(H300_PRODUCT_KEY,),
     ),
 ]
 
@@ -147,6 +165,8 @@ async def async_setup_entry(
         product_key = device.get("productKey") or info.get("productKey")
         for desc in SWITCH_DESCRIPTIONS:
             if category not in desc.category_keys:
+                continue
+            if desc.product_keys and product_key not in desc.product_keys:
                 continue
             if desc.key == "PowerSwitch" and category == DEVICE_TYPE_AIR:
                 if product_key == Z120_PRODUCT_KEY:

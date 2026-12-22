@@ -75,6 +75,8 @@ class _SelectProfile:
     mode_by_value: Mapping[int, str]
     speed_range: tuple[int, int]
     gear_options: list[str]
+    optimistic_power_on: bool
+    entity_registry_enabled_default: bool
 
 
 Z120_PROFILE = _SelectProfile(
@@ -83,6 +85,8 @@ Z120_PROFILE = _SelectProfile(
     mode_by_value=MODE_BY_VALUE,
     speed_range=SPEED_RANGE,
     gear_options=GEAR_OPTIONS,
+    optimistic_power_on=True,
+    entity_registry_enabled_default=True,
 )
 H300_PROFILE = _SelectProfile(
     workmode_map=H300_WORKMODE_MAP,
@@ -90,6 +94,8 @@ H300_PROFILE = _SelectProfile(
     mode_by_value=H300_MODE_BY_VALUE,
     speed_range=H300_SPEED_RANGE,
     gear_options=H300_GEAR_OPTIONS,
+    optimistic_power_on=False,
+    entity_registry_enabled_default=False,
 )
 
 
@@ -155,6 +161,9 @@ class Air352Select(CoordinatorEntity[Air352Coordinator], SelectEntity):
         super().__init__(coordinator)
         self._iot_id = device["iotId"]
         self._profile = profile
+        self._attr_entity_registry_enabled_default = (
+            profile.entity_registry_enabled_default
+        )
         self._attr_unique_id = f"{self._iot_id}_{unique_id_suffix}"
         info = coordinator.device_infos.get(self._iot_id, {})
         self._attr_device_info = {
@@ -209,11 +218,14 @@ class Air352WorkModeSelect(Air352Select):
         if option not in self._profile.workmode_map:
             raise ValueError(f"Unsupported work mode: {option}")
         values = {"WorkMode": self._profile.workmode_map[option]}
+        optimistic_values = dict(values)
+        if self._profile.optimistic_power_on:
+            optimistic_values["PowerSwitch"] = 1
         await async_set_device_properties(
             self.coordinator,
             self._iot_id,
             values,
-            optimistic_values={**values, "PowerSwitch": 1},
+            optimistic_values=optimistic_values,
         )
 
     @property
@@ -262,11 +274,14 @@ class Air352ManualGearSelect(Air352Select):
             speed_key: level,
             "WorkMode": self._profile.workmode_map[PRESET_MODE_MANUAL],
         }
+        optimistic_values = dict(values)
+        if self._profile.optimistic_power_on:
+            optimistic_values["PowerSwitch"] = 1
         await async_set_device_properties(
             self.coordinator,
             self._iot_id,
             values,
-            optimistic_values={**values, "PowerSwitch": 1},
+            optimistic_values=optimistic_values,
         )
 
     @property

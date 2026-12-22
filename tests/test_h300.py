@@ -167,6 +167,29 @@ class H300SwitchTests(unittest.IsolatedAsyncioTestCase):
             self._entity("NegativegroupSwitch")._attr_translation_key,
             "negativegroupswitch",
         )
+        self.assertFalse(self._entity("illumination").entity_registry_enabled_default)
+        for key in ("AirDryingSwitch", "NegativegroupSwitch", "HumidificationFunction"):
+            with self.subTest(key=key):
+                self.assertTrue(
+                    self._entity(key).entity_registry_enabled_default
+                )
+
+    async def test_non_h300_humidifier_does_not_get_h300_switches(self) -> None:
+        coordinator = FakeCoordinator(
+            deepcopy(H300_PROPERTIES),
+            product_key="other-humidifier",
+            category_key="humidifier",
+        )
+        entities = await setup_entities(self.module, coordinator)
+        exposed = {entity._attr_unique_id for entity in entities}
+        self.assertEqual(
+            exposed,
+            {
+                "iot-1_PowerSwitch",
+                "iot-1_ChildLockSwitch",
+                "iot-1_SmartModeSwitch",
+            },
+        )
 
     async def test_h300_switches_write_single_properties_without_z120_frames(
         self,
@@ -240,6 +263,8 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(gear.options, GEAR_OPTIONS)
         self.assertEqual(mode.current_option, "auto")
         self.assertIsNone(gear.current_option)
+        self.assertFalse(mode.entity_registry_enabled_default)
+        self.assertFalse(gear.entity_registry_enabled_default)
 
         coordinator.data["iot-1"]["WorkMode"]["value"] = 4
         coordinator.data["iot-1"]["WindSpeed"]["value"] = 3
@@ -266,11 +291,12 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(mode.current_option, option)
                 self.assertEqual(
-                    coordinator.data["iot-1"]["PowerSwitch"]["value"], 1
+                    coordinator.data["iot-1"]["PowerSwitch"]["value"], 0
                 )
 
     async def test_h300_gear_selection_uses_five_gear_limit(self) -> None:
         coordinator = h300_coordinator()
+        coordinator.data["iot-1"]["PowerSwitch"]["value"] = 0
         entities = await setup_entities(self.module, coordinator)
         gear = entity_by_unique_id(entities, "iot-1_WindSpeed")
 
@@ -279,6 +305,9 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
         coordinator.api.set_device_properties.assert_awaited_once_with(
             "iot-1", {"WindSpeed": 5, "WorkMode": 4}
         )
+        self.assertEqual(coordinator.data["iot-1"]["WindSpeed"]["value"], 5)
+        self.assertEqual(coordinator.data["iot-1"]["WorkMode"]["value"], 4)
+        self.assertEqual(coordinator.data["iot-1"]["PowerSwitch"]["value"], 0)
         self.assertEqual(gear.current_option, "gear_5")
 
         for invalid in ("gear_6", "gear_0", "auto"):
@@ -355,6 +384,7 @@ class H300TargetHumidityNumberTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.entity.native_unit_of_measurement, "%")
         self.assertEqual(self.entity.mode, "SLIDER")
         self.assertEqual(self.entity._attr_translation_key, "target_humidity")
+        self.assertFalse(self.entity.entity_registry_enabled_default)
 
     def test_zero_and_missing_values_read_as_unknown(self) -> None:
         self.assertIsNone(self.entity.native_value)
