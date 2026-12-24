@@ -113,6 +113,13 @@ class H300SensorTests(unittest.IsolatedAsyncioTestCase):
         self.coordinator.data["iot-1"]["AirQuality"]["value"] = 99
         self.assertIsNone(entity.native_value)
 
+    def test_h300_indoor_measurements_use_model_labels(self) -> None:
+        for key in ("CurrentTemperature", "RelativeHumidity", "PM25", "WindValue"):
+            with self.subTest(key=key):
+                self.assertEqual(
+                    self._entity(key)._attr_translation_key, f"h300_{key.lower()}"
+                )
+
     def test_h300_measurements_and_diagnostics(self) -> None:
         self.assertEqual(self._entity("surplusWater").native_value, 50)
         self.assertEqual(self._entity("HumidityThresholdOn").native_value, 40)
@@ -262,7 +269,7 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(mode.options, MODE_OPTIONS)
         self.assertEqual(gear.options, GEAR_OPTIONS)
         self.assertEqual(mode.current_option, "auto")
-        self.assertIsNone(gear.current_option)
+        self.assertEqual(gear.current_option, "gear_1")
         self.assertFalse(mode.entity_registry_enabled_default)
         self.assertFalse(gear.entity_registry_enabled_default)
 
@@ -270,6 +277,23 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
         coordinator.data["iot-1"]["WindSpeed"]["value"] = 3
         self.assertEqual(mode.current_option, "manual")
         self.assertEqual(gear.current_option, "gear_3")
+
+    async def test_auto_displays_reported_level_without_changing_mode(self) -> None:
+        for mode, speed, expected in (
+            (1, 1, "gear_1"), ("1", "5", "gear_5"), (1, 0, None),
+            (1, 6, None), (1, None, None), (1, True, None), (True, 1, None),
+            (1, "invalid", None), (1, 2.5, None), (2, 1, None), (3, 1, None),
+            (4, 3, "gear_3"), (None, 1, None),
+        ):
+            with self.subTest(mode=mode, speed=speed):
+                props = {"WorkMode": {"value": mode}, "WindValue": {"value": 40}}
+                if speed is not None:
+                    props["WindSpeed"] = {"value": speed}
+                coordinator = h300_coordinator(props)
+                entities = await setup_entities(self.module, coordinator)
+                gear = next(e for e in entities if e._attr_translation_key == "h300_gear")
+                self.assertEqual(gear.current_option, expected)
+                coordinator.api.set_device_properties.assert_not_awaited()
 
     async def test_h300_mode_selection_writes_h300_workmode_values(self) -> None:
         coordinator = h300_coordinator()
@@ -355,7 +379,7 @@ class H300SelectTests(unittest.IsolatedAsyncioTestCase):
             {"WorkMode": {"value": 1}, "WindSpeed": {"value": 2}}
         )
         self.assertEqual(mode.current_option, "auto")
-        self.assertIsNone(gear.current_option)
+        self.assertEqual(gear.current_option, "gear_2")
 
     async def test_non_h300_humidifier_does_not_get_selects(self) -> None:
         coordinator = FakeCoordinator(
