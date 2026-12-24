@@ -15,6 +15,26 @@ class SplitControlTranslationTests(unittest.TestCase):
         )
         self.assertEqual(manifest["version"], "5.2.0")
 
+    def test_h300_panel_labels(self):
+        root = REPO_ROOT / "custom_components" / "air352"
+        for relative in ("strings.json", "translations/en.json", "translations/zh-Hans.json"):
+            with self.subTest(relative=relative):
+                entity = json.loads((root / relative).read_text())["entity"]
+                gear = entity["select"]["h300_gear"]
+                zh = "zh-Hans" in relative
+                self.assertEqual(gear["name"], "档位" if zh else "Level")
+                self.assertEqual(gear["state"], {
+                    f"gear_{n}": f"{n}档" if zh else f"Level {n}" for n in range(1, 6)
+                })
+                for key, cn, en in (
+                    ("currenttemperature", "室内温度", "Indoor temperature"),
+                    ("relativehumidity", "室内湿度", "Indoor humidity"),
+                    ("pm25", "室内 PM2.5", "Indoor PM2.5"),
+                    ("windvalue", "风量", "Air flow"),
+                ):
+                    label = entity["sensor"][f"h300_{key}"]["name"]
+                    self.assertEqual(label, cn if zh else en)
+
     def test_all_translation_files_define_mode_and_manual_gear_selects(self):
         cases = {
             "strings.json": {

@@ -39,6 +39,10 @@
   },
   "entity": {
     "sensor": {
+      "h300_currenttemperature": { "name": "室内温度" },
+      "h300_relativehumidity": { "name": "室内湿度" },
+      "h300_pm25": { "name": "室内 PM2.5" },
+      "h300_windvalue": { "name": "风量" },
       "pm25": { "name": "PM2.5" },
       "pm10": { "name": "PM10" },
       "airqualitygrade": {
@@ -143,6 +147,16 @@
           "sleep": "睡眠",
           "skin": "Skin",
           "air_drying": "风干"
+        }
+      },
+      "h300_gear": {
+        "name": "档位",
+        "state": {
+          "gear_1": "1档",
+          "gear_2": "2档",
+          "gear_3": "3档",
+          "gear_4": "4档",
+          "gear_5": "5档"
         }
       },
       "manual_gear": {

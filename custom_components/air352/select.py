@@ -250,16 +250,28 @@ class Air352ManualGearSelect(Air352Select):
             profile=profile,
         )
         self._attr_options = list(profile.gear_options)
+        if profile is H300_PROFILE:
+            self._attr_translation_key = "h300_gear"
 
     @property
     def current_option(self) -> str | None:
-        work_mode = normalize_workmode_value(self._property_value("WorkMode"))
-        if work_mode != self._profile.workmode_map[PRESET_MODE_MANUAL]:
+        raw_mode = self._property_value("WorkMode")
+        work_mode = normalize_workmode_value(raw_mode)
+        # A reported H300 level may be visible in Auto. Never infer it from airflow.
+        show_auto = (
+            self._profile is H300_PROFILE
+            and not isinstance(raw_mode, bool)
+            and work_mode == H300_WORKMODE_MAP[PRESET_MODE_AUTO]
+        )
+        if not show_auto and work_mode != self._profile.workmode_map[PRESET_MODE_MANUAL]:
             return None
         speed_key = self._speed_key()
         if speed_key is None:
             return None
-        speed = normalize_workmode_value(self._property_value(speed_key))
+        raw_speed = self._property_value(speed_key)
+        if show_auto and isinstance(raw_speed, bool):
+            return None
+        speed = normalize_workmode_value(raw_speed)
         low, high = self._profile.speed_range
         if speed is None or not low <= speed <= high:
             return None
