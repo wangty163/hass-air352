@@ -1,11 +1,15 @@
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_USERNAME, CONF_PASSWORD, Platform
+from homeassistant.const import (
+    CONF_USERNAME,
+    CONF_PASSWORD,
+    EVENT_HOMEASSISTANT_STOP,
+    Platform,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import Air352ApiClient
+from .api import Air352ApiClient, create_client_session
 from .const import DOMAIN, configured_user_agent
 from .coordinator import Air352Coordinator
 
@@ -21,24 +25,40 @@ PLATFORMS = [
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    session = async_get_clientsession(hass)
-    username = entry.data[CONF_USERNAME]
-    api = Air352ApiClient(
-        session,
-        username,
-        entry.data[CONF_PASSWORD],
-        user_agent=configured_user_agent(entry),
-    )
-    coordinator = Air352Coordinator(hass, api, username)
+    # The config flow and runtime must use the same client transport.
+    # Keep this session entry-local, with default TLS verification and no
+    # redirects in the API client.
+    session = create_client_session()
+    coordinator = None
     try:
+        username = entry.data[CONF_USERNAME]
+        api = Air352ApiClient(
+            session,
+            username,
+            entry.data[CONF_PASSWORD],
+            user_agent=configured_user_agent(entry),
+        )
+        coordinator = Air352Coordinator(hass, api, username)
         await coordinator.async_config_entry_first_refresh()
         hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
         await coordinator.async_start_push()
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
-        await coordinator.async_shutdown()
-        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        try:
+            if coordinator is not None:
+                await coordinator.async_shutdown()
+        finally:
+            hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+            await session.close()
         raise
+
+    async def close_on_stop(_event) -> None:
+        await session.close()
+
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, close_on_stop)
+    )
+    entry.async_on_unload(session.close)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
 
