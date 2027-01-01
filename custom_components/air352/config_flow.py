@@ -1,13 +1,17 @@
 import logging
 
-import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
 from homeassistant.core import callback
 
-from .api import Air352ApiClient, Air352AuthError, Air352ConnectionError
+from .api import (
+    Air352ApiClient,
+    Air352AuthError,
+    Air352ConnectionError,
+    create_client_session,
+)
 from .const import CONF_USER_AGENT, DOMAIN, configured_user_agent
 
 _LOGGER = logging.getLogger(__name__)
@@ -24,7 +28,7 @@ class Air352ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
-            session = aiohttp.ClientSession()
+            session = create_client_session()
             try:
                 api = Air352ApiClient(
                     session,
@@ -64,7 +68,7 @@ class Air352ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
-            session = aiohttp.ClientSession()
+            session = create_client_session()
             try:
                 user_agent = configured_user_agent(entry)
                 api = Air352ApiClient(

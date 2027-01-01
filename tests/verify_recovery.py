@@ -183,10 +183,11 @@ async def test_failed_setup_releases_background_resources(runtime):
         async_start_push=AsyncMock(),
         async_shutdown=AsyncMock(),
     )
+    session = SimpleNamespace(close=AsyncMock())
     with (
         patch("custom_components.air352.Air352Coordinator", return_value=failed),
         patch("custom_components.air352.Air352ApiClient"),
-        patch("custom_components.air352.async_get_clientsession"),
+        patch("custom_components.air352.create_client_session", return_value=session),
         patch.object(
             hass.config_entries,
             "async_forward_entry_setups",
@@ -196,6 +197,7 @@ async def test_failed_setup_releases_background_resources(runtime):
     ):
         await async_setup_entry(hass, entry)
     failed.async_shutdown.assert_awaited_once()
+    session.close.assert_awaited_once()
     assert entry.entry_id not in hass.data["air352"]
 
 
@@ -310,7 +312,7 @@ async def test_server_errors_are_not_bad_credentials(stage):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("content", [b"<html>service unavailable</html>", b"[]"])
 async def test_non_json_or_invalid_payload_becomes_connection_error(content):
-    response = Mock()
+    response = Mock(status=200)
     response.read = AsyncMock(return_value=content)
     cm = AsyncMock()
     cm.__aenter__.return_value = response
@@ -333,7 +335,7 @@ async def test_transport_failure_becomes_connection_error(failure):
 
 @pytest.mark.asyncio
 async def test_compressed_gateway_response_is_supported():
-    response = Mock()
+    response = Mock(status=200)
     response.read = AsyncMock(return_value=gzip.compress(b'{"code":200}'))
     cm = AsyncMock()
     cm.__aenter__.return_value = response
@@ -342,3 +344,59 @@ async def test_compressed_gateway_response_is_supported():
     assert await api._request_json("POST", "https://synthetic.invalid/api") == {
         "code": 200
     }
+
+
+@pytest.mark.asyncio
+async def test_entry_owns_and_closes_its_http_session(runtime):
+    hass, entry, _, _ = runtime
+    coordinator = SimpleNamespace(
+        async_config_entry_first_refresh=AsyncMock(),
+        async_start_push=AsyncMock(),
+        async_shutdown=AsyncMock(),
+    )
+    session = SimpleNamespace(close=AsyncMock())
+    with (
+        patch("custom_components.air352.Air352Coordinator", return_value=coordinator),
+        patch("custom_components.air352.create_client_session", return_value=session),
+        patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
+        patch.object(
+            hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)
+        ),
+    ):
+        from custom_components.air352 import async_unload_entry
+
+        assert await async_setup_entry(hass, entry)
+        session.close.assert_not_awaited()
+        assert await async_unload_entry(hass, entry)
+        await entry._async_process_on_unload(hass)
+    coordinator.async_shutdown.assert_awaited_once()
+    session.close.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_private_session_keeps_default_tls_and_no_proxy_environment():
+    from custom_components.air352.api import create_client_session
+
+    async with create_client_session() as session:
+        assert not session.trust_env
+        assert session.connector is not None
+        # Do not override the default certificate-verifying connector or
+        # pretend to be the official mobile application.
+        assert session.connector._ssl is True
+        assert "User-Agent" not in session.headers
+
+
+@pytest.mark.asyncio
+async def test_redirects_are_rejected_before_parsing_or_forwarding_credentials():
+    api = client()
+    response = Mock(status=302)
+    response.read = AsyncMock()
+    context = AsyncMock()
+    context.__aenter__.return_value = response
+    api._session.request.return_value = context
+    with pytest.raises(Air352ConnectionError, match="unexpected redirect"):
+        await api._request_json(
+            "POST", "https://synthetic.invalid/api", json={"account": "synthetic"}
+        )
+    assert api._session.request.call_args.kwargs["allow_redirects"] is False
+    response.read.assert_not_awaited()

@@ -39,6 +39,11 @@ def _raise_if_service_unavailable(data: dict) -> None:
         raise Air352ApiError(code, "352 cloud service temporarily unavailable")
 
 
+def create_client_session() -> aiohttp.ClientSession:
+    """Use the same unmodified aiohttp transport for setup and runtime."""
+    return aiohttp.ClientSession(trust_env=False)
+
+
 class Air352AuthError(Exception):
     pass
 
@@ -80,8 +85,14 @@ class Air352ApiClient:
         """Normalize transport failures without including credentials in errors."""
         try:
             async with self._session.request(
-                method, url, timeout=aiohttp.ClientTimeout(total=15), **kwargs
+                method,
+                url,
+                timeout=aiohttp.ClientTimeout(total=15),
+                allow_redirects=False,
+                **kwargs,
             ) as resp:
+                if 300 <= resp.status < 400:
+                    raise Air352ConnectionError("352 cloud returned an unexpected redirect")
                 resp.raise_for_status()
                 raw = await resp.read()
                 if raw[:2] == b"\x1f\x8b":

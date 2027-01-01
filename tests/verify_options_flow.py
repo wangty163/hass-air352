@@ -77,7 +77,10 @@ async def request_headers_after_setup(hass, entry):
         patch(
             "custom_components.air352.Air352Coordinator", return_value=coordinator
         ) as coordinator_class,
-        patch("custom_components.air352.async_get_clientsession", Mock()),
+        patch(
+            "custom_components.air352.create_client_session",
+            return_value=SimpleNamespace(close=AsyncMock()),
+        ),
         patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
         # Keep the options update from reloading through HA's real loader.
         patch.object(entry, "add_update_listener", Mock()),
